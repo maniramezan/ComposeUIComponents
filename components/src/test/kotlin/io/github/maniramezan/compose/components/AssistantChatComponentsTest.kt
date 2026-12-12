@@ -3,9 +3,11 @@ package io.github.maniramezan.compose.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -74,6 +76,27 @@ public class AssistantChatComponentsTest {
         }
 
         composeRule.onNodeWithText("Explain").assertIsDisplayed()
+    }
+
+    @Test
+    public fun quickActionChipsCarryCallerTestTagsOnTheClickableChip() {
+        var selectedAction: String? = null
+
+        composeRule.setContent {
+            AssistantQuickActionChips(
+                actions = listOf("Explain", "Examples"),
+                actionState = { AssistantQuickActionState(isSelected = false, isEnabled = true) },
+                label = { it },
+                onAction = { selectedAction = it },
+                testTag = { action -> if (action == "Explain") "chip.explain" else null },
+            )
+        }
+
+        composeRule.onNodeWithTag("chip.explain").assertHasClickAction().performClick()
+        composeRule.onNodeWithTag("chip.examples").assertDoesNotExist()
+        composeRule.runOnIdle {
+            assert(selectedAction == "Explain") { "Expected Explain, got $selectedAction" }
+        }
     }
 
     @Test
