@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import io.github.maniramezan.compose.theme.AppTheme
 import io.github.maniramezan.compose.utils.minimumTouchTargetHeight
@@ -106,6 +107,9 @@ public fun AssistantContextCard(
  * Callers own the action type, labels, selection rules, and enablement rules.
  * [icon] is optional and defaults to no leading icon, mirroring the
  * `systemImage` parameter on iOS's `AssistantQuickActionChipRow`.
+ *
+ * @param testTag Resolves a stable test tag for each chip, so UI tests can find a chip
+ *   without matching its localized label. `null` (the default) leaves the chip untagged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,6 +120,7 @@ public fun <T> AssistantQuickActionChips(
     onAction: (T) -> Unit,
     modifier: Modifier = Modifier,
     icon: (T) -> ImageVector? = { null },
+    testTag: (T) -> String? = { null },
 ) {
     Row(
         modifier =
@@ -138,7 +143,10 @@ public fun <T> AssistantQuickActionChips(
                         // carry the accessible semantics for this action.
                         { Icon(imageVector = it, contentDescription = null) } // @check:suppress
                     },
-                modifier = Modifier.minimumTouchTargetHeight(minimumTouchTargetSize()),
+                modifier =
+                    Modifier
+                        .minimumTouchTargetHeight(minimumTouchTargetSize())
+                        .then(testTag(action)?.let { Modifier.testTag(it) } ?: Modifier),
                 colors =
                     FilterChipDefaults.filterChipColors(
                         containerColor = AppTheme.colors.surface,
@@ -155,6 +163,27 @@ public fun <T> AssistantQuickActionChips(
             )
         }
     }
+}
+
+@Deprecated("Use the overload with testTag.", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun <T> AssistantQuickActionChips(
+    actions: List<T>,
+    actionState: (T) -> AssistantQuickActionState,
+    label: @Composable (T) -> String,
+    onAction: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: (T) -> ImageVector? = { null },
+) {
+    AssistantQuickActionChips(
+        actions = actions,
+        actionState = actionState,
+        label = label,
+        onAction = onAction,
+        modifier = modifier,
+        icon = icon,
+        testTag = { null },
+    )
 }
 
 /** Status banner for unavailable providers, degraded service, or blocking errors. */

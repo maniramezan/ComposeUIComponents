@@ -285,6 +285,8 @@ Column {
 `AssistantQuickActionChips` is generic over the action type, so apps can reuse it
 for one-shot actions, re-runnable actions, selected/in-flight actions, or disabled
 quota states. `icon` is optional and defaults to no leading icon per action.
+`testTag` resolves an optional test tag per chip, so UI tests can find a chip without
+matching its localized label.
 `AssistantLimitPromptCard` covers quota, upgrade, and gated-action prompts with
 caller-supplied copy and callbacks.
 
