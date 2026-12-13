@@ -108,8 +108,11 @@ public fun AssistantContextCard(
  * [icon] is optional and defaults to no leading icon, mirroring the
  * `systemImage` parameter on iOS's `AssistantQuickActionChipRow`.
  *
+ * This overload gives each chip a test tag. It is required here and comes before [modifier],
+ * so a trailing lambda still goes to [icon]; the overload without it tags no chip.
+ *
  * @param chipTestTag Resolves a stable test tag for each chip, so UI tests can find a chip
- *   without matching its localized label. `null` (the default) leaves the chip untagged.
+ *   without matching its localized label. `null` leaves that chip untagged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,9 +121,9 @@ public fun <T> AssistantQuickActionChips(
     actionState: (T) -> AssistantQuickActionState,
     label: @Composable (T) -> String,
     onAction: (T) -> Unit,
+    chipTestTag: (T) -> String?,
     modifier: Modifier = Modifier,
     icon: (T) -> ImageVector? = { null },
-    chipTestTag: (T) -> String? = { null },
 ) {
     Row(
         modifier =
@@ -165,7 +168,10 @@ public fun <T> AssistantQuickActionChips(
     }
 }
 
-@Deprecated("Use the overload with chipTestTag.", level = DeprecationLevel.HIDDEN)
+/**
+ * Generic horizontal quick-action chip row for assistant/chat flows, with no test tags. See the
+ * [AssistantQuickActionChips] overload taking `chipTestTag` to tag each chip for UI tests.
+ */
 @Composable
 public fun <T> AssistantQuickActionChips(
     actions: List<T>,

@@ -39,8 +39,9 @@ import androidx.compose.ui.Modifier
  * @param collapsedDescription localized state description for collapsed parent rows (e.g. `"collapsed"`). When blank, no custom state is announced.
  * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
  *   can find a row without matching its localized title. It is called for leaves, expandable
- *   parents and their children, and the tag goes on the row's clickable node. `null` (the
- *   default) leaves that row untagged.
+ *   parents and their children, and the tag goes on the row's clickable node. `null` leaves
+ *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
+ *   still goes to `confirmButton`; the overload without it tags no row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +51,7 @@ public fun <ID : Any> SelectionList(
     selectedId: ID?,
     onSelect: (ID) -> Unit,
     onDismissRequest: () -> Unit,
+    rowTestTag: (ID) -> String?,
     modifier: Modifier = Modifier,
     isSearchable: Boolean = false,
     searchPlaceholder: String = "",
@@ -57,7 +59,6 @@ public fun <ID : Any> SelectionList(
     expandedDescription: String = "",
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
-    rowTestTag: (ID) -> String? = { null },
 ) {
     SelectionList(
         title = title,
@@ -122,8 +123,9 @@ public fun <ID : Any> SelectionList(
  * @param confirmButton optional slot for a confirm/close control shown at the trailing edge of the header — supply your own localized text button, icon, or image and wire its `onClick` (e.g. to [onDismissRequest]). Recommended for multiple choice, which does not dismiss on tap.
  * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
  *   can find a row without matching its localized title. It is called for leaves, expandable
- *   parents and their children, and the tag goes on the row's clickable node. `null` (the
- *   default) leaves that row untagged.
+ *   parents and their children, and the tag goes on the row's clickable node. `null` leaves
+ *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
+ *   still goes to `confirmButton`; the overload without it tags no row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,6 +135,7 @@ public fun <ID : Any> SelectionList(
     selectedIds: Set<ID>,
     onSelect: (ID) -> Unit,
     onDismissRequest: () -> Unit,
+    rowTestTag: (ID) -> String?,
     modifier: Modifier = Modifier,
     isSearchable: Boolean = false,
     searchPlaceholder: String = "",
@@ -140,7 +143,6 @@ public fun <ID : Any> SelectionList(
     expandedDescription: String = "",
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
-    rowTestTag: (ID) -> String? = { null },
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -164,8 +166,10 @@ public fun <ID : Any> SelectionList(
     }
 }
 
-@Deprecated("Use the overload with rowTestTag.", level = DeprecationLevel.HIDDEN)
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Single-choice [SelectionList] with no row test tags. See the overload taking `rowTestTag` to tag
+ * each row for UI tests; the parameters are otherwise the same.
+ */
 @Composable
 public fun <ID : Any> SelectionList(
     title: String,
@@ -198,8 +202,10 @@ public fun <ID : Any> SelectionList(
     )
 }
 
-@Deprecated("Use the overload with rowTestTag.", level = DeprecationLevel.HIDDEN)
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Multiple-choice [SelectionList] with no row test tags. See the overload taking `rowTestTag` to
+ * tag each row for UI tests; the parameters are otherwise the same.
+ */
 @Composable
 public fun <ID : Any> SelectionList(
     title: String,

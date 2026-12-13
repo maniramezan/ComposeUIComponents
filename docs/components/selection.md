@@ -102,7 +102,8 @@ SelectionListContent(
 Pass `rowTestTag` to `SelectionList` or `SelectionListContent` to give rows stable test tags,
 so UI tests can find a row without matching its localized title. It is called with the id of
 every row, parents and children included, and the tag goes on the row's clickable node.
-Return `null` to leave a row untagged, which is the default.
+Return `null` to leave a row untagged. The overloads without `rowTestTag` tag no row, and
+`confirmButton` stays the last parameter, so it can still be passed as a trailing lambda.
 
 ```kotlin
 SelectionListContent(

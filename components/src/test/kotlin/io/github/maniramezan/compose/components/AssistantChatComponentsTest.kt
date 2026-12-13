@@ -79,6 +79,21 @@ public class AssistantChatComponentsTest {
     }
 
     @Test
+    public fun quickActionChipsKeepIconAsTheTrailingLambda() {
+        composeRule.setContent {
+            AssistantQuickActionChips(
+                actions = listOf("Explain"),
+                actionState = { AssistantQuickActionState(isSelected = false, isEnabled = true) },
+                label = { it },
+                onAction = {},
+                chipTestTag = { "chip.$it" },
+            ) { Icons.Filled.Star }
+        }
+
+        composeRule.onNodeWithTag("chip.Explain").assertHasClickAction()
+    }
+
+    @Test
     public fun quickActionChipsCarryCallerTestTagsOnTheClickableChip() {
         var selectedAction: String? = null
 

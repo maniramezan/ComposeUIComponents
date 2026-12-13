@@ -37,8 +37,9 @@ import io.github.maniramezan.compose.theme.AppTheme
  *
  * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
  *   can find a row without matching its localized title. It is called for leaves, expandable
- *   parents and their children, and the tag goes on the row's clickable node. `null` (the
- *   default) leaves that row untagged.
+ *   parents and their children, and the tag goes on the row's clickable node. `null` leaves
+ *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
+ *   still goes to `confirmButton`; the overload without it tags no row.
  */
 @Composable
 public fun <ID : Any> SelectionListContent(
@@ -46,6 +47,7 @@ public fun <ID : Any> SelectionListContent(
     nodes: List<SelectionListNode<ID>>,
     selectedIds: Set<ID>,
     onSelect: (ID) -> Unit,
+    rowTestTag: (ID) -> String?,
     modifier: Modifier = Modifier,
     isSearchable: Boolean = false,
     searchPlaceholder: String = "",
@@ -53,7 +55,6 @@ public fun <ID : Any> SelectionListContent(
     expandedDescription: String = "",
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
-    rowTestTag: (ID) -> String? = { null },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expandedIds by remember {
@@ -178,7 +179,10 @@ public fun <ID : Any> SelectionListContent(
     }
 }
 
-@Deprecated("Use the overload with rowTestTag.", level = DeprecationLevel.HIDDEN)
+/**
+ * [SelectionListContent] with no row test tags. See the overload taking `rowTestTag` to tag each
+ * row for UI tests; the parameters are otherwise the same.
+ */
 @Composable
 public fun <ID : Any> SelectionListContent(
     title: String,

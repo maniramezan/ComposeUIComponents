@@ -366,6 +366,24 @@ public class AccessibilityComponentsTest {
     }
 
     @Test
+    public fun selectionListKeepsConfirmButtonAsTheTrailingLambda() {
+        composeRule.setContent {
+            AppTheme(icons = defaultAppIcons()) {
+                SelectionListContent(
+                    title = "Options",
+                    nodes = listOf(SelectionListNode(id = "leaf", title = "Leaf")),
+                    selectedIds = emptySet(),
+                    onSelect = {},
+                    rowTestTag = { id -> "row.$id" },
+                ) { Text("Done") }
+            }
+        }
+
+        composeRule.onNodeWithText("Done").assertExists()
+        composeRule.onNodeWithTag("row.leaf").assertHasClickAction()
+    }
+
+    @Test
     public fun navigationItemIconsAreDecorativeWhenLabelIsVisible() {
         composeRule.setContent {
             AppTheme(icons = defaultAppIcons()) {
