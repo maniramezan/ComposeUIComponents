@@ -88,7 +88,7 @@ public class AssistantChatComponentsTest {
                 actionState = { AssistantQuickActionState(isSelected = false, isEnabled = true) },
                 label = { it },
                 onAction = { selectedAction = it },
-                testTag = { action -> if (action == "Explain") "chip.explain" else null },
+                chipTestTag = { action -> if (action == "Explain") "chip.explain" else null },
             )
         }
 

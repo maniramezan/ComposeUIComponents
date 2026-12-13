@@ -37,6 +37,10 @@ import androidx.compose.ui.Modifier
  * @param confirmButton optional slot for a confirm/close control shown at the trailing edge of the header — supply your own localized text button, icon, or image and wire its `onClick` (e.g. to [onDismissRequest]). When provided, item taps no longer dismiss; only the confirm control does.
  * @param expandedDescription localized state description for expanded parent rows (e.g. `"expanded"`). When blank, no custom state is announced.
  * @param collapsedDescription localized state description for collapsed parent rows (e.g. `"collapsed"`). When blank, no custom state is announced.
+ * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
+ *   can find a row without matching its localized title. It is called for leaves, expandable
+ *   parents and their children, and the tag goes on the row's clickable node. `null` (the
+ *   default) leaves that row untagged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +57,7 @@ public fun <ID : Any> SelectionList(
     expandedDescription: String = "",
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
+    rowTestTag: (ID) -> String? = { null },
 ) {
     SelectionList(
         title = title,
@@ -77,6 +82,7 @@ public fun <ID : Any> SelectionList(
         expandedDescription = expandedDescription,
         collapsedDescription = collapsedDescription,
         confirmButton = confirmButton,
+        rowTestTag = rowTestTag,
     )
 }
 
@@ -114,6 +120,10 @@ public fun <ID : Any> SelectionList(
  * @param expandedDescription localized state description for expanded parent rows (e.g. `"expanded"`). When blank, no custom state is announced.
  * @param collapsedDescription localized state description for collapsed parent rows (e.g. `"collapsed"`). When blank, no custom state is announced.
  * @param confirmButton optional slot for a confirm/close control shown at the trailing edge of the header — supply your own localized text button, icon, or image and wire its `onClick` (e.g. to [onDismissRequest]). Recommended for multiple choice, which does not dismiss on tap.
+ * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
+ *   can find a row without matching its localized title. It is called for leaves, expandable
+ *   parents and their children, and the tag goes on the row's clickable node. `null` (the
+ *   default) leaves that row untagged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +140,7 @@ public fun <ID : Any> SelectionList(
     expandedDescription: String = "",
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
+    rowTestTag: (ID) -> String? = { null },
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -147,7 +158,76 @@ public fun <ID : Any> SelectionList(
             expandedDescription = expandedDescription,
             collapsedDescription = collapsedDescription,
             confirmButton = confirmButton,
+            rowTestTag = rowTestTag,
             modifier = Modifier.weight(1f, fill = false),
         )
     }
+}
+
+@Deprecated("Use the overload with rowTestTag.", level = DeprecationLevel.HIDDEN)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun <ID : Any> SelectionList(
+    title: String,
+    nodes: List<SelectionListNode<ID>>,
+    selectedId: ID?,
+    onSelect: (ID) -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSearchable: Boolean = false,
+    searchPlaceholder: String = "",
+    noResultsText: String = "",
+    expandedDescription: String = "",
+    collapsedDescription: String = "",
+    confirmButton: (@Composable () -> Unit)? = null,
+) {
+    SelectionList(
+        title = title,
+        nodes = nodes,
+        selectedId = selectedId,
+        onSelect = onSelect,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        isSearchable = isSearchable,
+        searchPlaceholder = searchPlaceholder,
+        noResultsText = noResultsText,
+        expandedDescription = expandedDescription,
+        collapsedDescription = collapsedDescription,
+        confirmButton = confirmButton,
+        rowTestTag = { null },
+    )
+}
+
+@Deprecated("Use the overload with rowTestTag.", level = DeprecationLevel.HIDDEN)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun <ID : Any> SelectionList(
+    title: String,
+    nodes: List<SelectionListNode<ID>>,
+    selectedIds: Set<ID>,
+    onSelect: (ID) -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSearchable: Boolean = false,
+    searchPlaceholder: String = "",
+    noResultsText: String = "",
+    expandedDescription: String = "",
+    collapsedDescription: String = "",
+    confirmButton: (@Composable () -> Unit)? = null,
+) {
+    SelectionList(
+        title = title,
+        nodes = nodes,
+        selectedIds = selectedIds,
+        onSelect = onSelect,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        isSearchable = isSearchable,
+        searchPlaceholder = searchPlaceholder,
+        noResultsText = noResultsText,
+        expandedDescription = expandedDescription,
+        collapsedDescription = collapsedDescription,
+        confirmButton = confirmButton,
+        rowTestTag = { null },
+    )
 }

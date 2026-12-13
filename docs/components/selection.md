@@ -97,6 +97,23 @@ SelectionListContent(
 )
 ```
 
+## Test tags
+
+Pass `rowTestTag` to `SelectionList` or `SelectionListContent` to give rows stable test tags,
+so UI tests can find a row without matching its localized title. It is called with the id of
+every row, parents and children included, and the tag goes on the row's clickable node.
+Return `null` to leave a row untagged, which is the default.
+
+```kotlin
+SelectionListContent(
+    title = "Category",
+    nodes = nodes,
+    selectedIds = setOf(choice),
+    onSelect = { choice = it },
+    rowTestTag = { id -> "category.row.$id" },
+)
+```
+
 ## Building the node tree
 
 ```kotlin

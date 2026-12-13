@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.maniramezan.compose.icons.defaultAppIcons
@@ -328,6 +330,39 @@ public class AccessibilityComponentsTest {
         composeRule
             .onNode(hasText("Parent") and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+    }
+
+    @Test
+    public fun selectionRowsCarryCallerTestTagsOnTheClickableRow() {
+        var selected: String? = null
+        composeRule.setContent {
+            AppTheme(icons = defaultAppIcons()) {
+                SelectionListContent(
+                    title = "Options",
+                    nodes =
+                        listOf(
+                            SelectionListNode(id = "leaf", title = "Leaf"),
+                            SelectionListNode(id = "plain", title = "Plain"),
+                            SelectionListNode(
+                                id = "parent",
+                                title = "Parent",
+                                children = listOf(SelectionListNode(id = "child", title = "Child")),
+                            ),
+                        ),
+                    selectedIds = emptySet(),
+                    onSelect = { selected = it },
+                    rowTestTag = { id -> if (id == "plain") null else "row.$id" },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("row.leaf").assertHasClickAction()
+        composeRule.onNodeWithTag("row.plain").assertDoesNotExist()
+        composeRule.onNodeWithTag("row.parent").assertHasClickAction().performClick()
+        composeRule.onNodeWithTag("row.child").assertHasClickAction().performClick()
+        composeRule.runOnIdle {
+            assert(selected == "child") { "Expected child, got $selected" }
+        }
     }
 
     @Test

@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -36,6 +37,7 @@ import io.github.maniramezan.compose.utils.minimumTouchTargetHeight
  *   (e.g. `"expanded"`). When blank, no custom state is announced. Ignored for leaf rows.
  * @param collapsedDescription localized state description when the row is collapsed
  *   (e.g. `"collapsed"`). When blank, no custom state is announced. Ignored for leaf rows.
+ * @param testTag test tag for the row's clickable node; `null` leaves the row untagged.
  */
 @Composable
 internal fun SelectionListRow(
@@ -48,6 +50,7 @@ internal fun SelectionListRow(
     onClick: () -> Unit,
     expandedDescription: String = "",
     collapsedDescription: String = "",
+    testTag: String?,
 ) {
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded == true) 180f else 0f,
@@ -77,6 +80,7 @@ internal fun SelectionListRow(
                 .fillMaxWidth()
                 .minimumTouchTargetHeight(minimumTouchTargetSize())
                 .then(interaction)
+                .then(testTag?.let { Modifier.testTag(it) } ?: Modifier)
                 .semantics { expandableStateDescription?.let { stateDescription = it } }
                 .padding(
                     start = if (isIndented) AppTheme.spacing.x4 else AppTheme.spacing.x2,
@@ -133,4 +137,31 @@ internal fun <ID : Any> selectedChildrenSummary(
 ): String? {
     val titles = node.children.filter { it.id in selectedIds }.map { it.title }
     return if (titles.isEmpty()) null else titles.joinToString(", ")
+}
+
+@Deprecated("Use the overload with testTag.", level = DeprecationLevel.HIDDEN)
+@Composable
+internal fun SelectionListRow(
+    title: String,
+    subtitle: String?,
+    leadingGlyph: String?,
+    isSelected: Boolean,
+    isIndented: Boolean,
+    expanded: Boolean?,
+    onClick: () -> Unit,
+    expandedDescription: String = "",
+    collapsedDescription: String = "",
+) {
+    SelectionListRow(
+        title = title,
+        subtitle = subtitle,
+        leadingGlyph = leadingGlyph,
+        isSelected = isSelected,
+        isIndented = isIndented,
+        expanded = expanded,
+        onClick = onClick,
+        expandedDescription = expandedDescription,
+        collapsedDescription = collapsedDescription,
+        testTag = null,
+    )
 }
