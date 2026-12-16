@@ -132,5 +132,5 @@ internal fun avatarInitials(name: String): String {
     }.uppercase()
 }
 
-private val avatarWordSeparator = Regex("[\\s\\p{Z}\\p{P}]+")
+private val avatarWordSeparator = Regex("""[\s\p{Z}\p{P}]+""")
 private val avatarInitialPattern = Regex("^\\p{L}\\p{M}*")
