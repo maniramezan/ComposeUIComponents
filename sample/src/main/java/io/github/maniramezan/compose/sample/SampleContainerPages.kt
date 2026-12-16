@@ -287,7 +287,7 @@ internal fun ShowcaseRowPage() {
                 itemWidth = itemWidth,
                 rows = rows,
                 rowHeight = if (rows > 1) 64.dp else null,
-            ) { label ->
+            ) { index, label ->
                 Box(
                     modifier =
                         Modifier
@@ -297,7 +297,7 @@ internal fun ShowcaseRowPage() {
                             .background(AppTheme.colors.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text = label)
+                    Text(text = "${index + 1}. $label")
                 }
             }
         },

@@ -32,6 +32,18 @@ public class ShowcaseTest {
     }
 
     @Test
+    public fun indexedRowProvidesTheStableCollectionPosition() {
+        composeRule.setContent {
+            ShowcaseRow(items = listOf("Focus", "Loop")) { index, item ->
+                Text("$index:$item")
+            }
+        }
+
+        composeRule.onNodeWithText("0:Focus").assertExists()
+        composeRule.onNodeWithText("1:Loop").assertExists()
+    }
+
+    @Test
     public fun feedRendersEverySectionTitleAndItsItems() {
         composeRule.setContent {
             ShowcaseFeed {

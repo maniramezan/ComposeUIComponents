@@ -96,6 +96,51 @@ public fun <T> ShowcaseRow(
     key: ((index: Int, item: T) -> Any)? = null,
     itemContent: @Composable (item: T) -> Unit,
 ) {
+    ShowcaseRow(
+        items = items,
+        modifier = modifier,
+        itemWidth = itemWidth,
+        rows = rows,
+        rowHeight = rowHeight,
+        state = state,
+        gridState = gridState,
+        contentPadding = contentPadding,
+        itemSpacing = itemSpacing,
+        key = key,
+        itemContent = { _, item -> itemContent(item) },
+    )
+}
+
+/**
+ * An overload of [ShowcaseRow] that also supplies the item's zero-based collection position.
+ *
+ * All sizing, scrolling, and identity behavior matches the item-only overload.
+ *
+ * @param items Backing data source; rendered lazily via [itemContent].
+ * @param itemWidth How each item is sized. See [ShowcaseItemWidth].
+ * @param rows Number of stacked rows.
+ * @param rowHeight Height of one row; required when [rows] is greater than `1`.
+ * @param state Hoisted scroll state for a single-row [LazyRow].
+ * @param gridState Hoisted scroll state for a multi-row [LazyHorizontalGrid].
+ * @param contentPadding Padding around the scrolling content.
+ * @param itemSpacing Gap between adjacent items.
+ * @param key Stable key for each item.
+ * @param itemContent Renders a single item with its zero-based position.
+ */
+@Composable
+public fun <T> ShowcaseRow(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    itemWidth: ShowcaseItemWidth = ShowcaseItemWidth.Peek(),
+    rows: Int = 1,
+    rowHeight: Dp? = null,
+    state: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(horizontal = AppTheme.spacing.x2),
+    itemSpacing: Dp = AppTheme.spacing.x1_5,
+    key: ((index: Int, item: T) -> Any)? = null,
+    itemContent: @Composable (index: Int, item: T) -> Unit,
+) {
     if (items.isEmpty()) return
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -124,8 +169,8 @@ public fun <T> ShowcaseRow(
                 horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
             ) {
-                gridItemsIndexed(items = items, key = key) { _, item ->
-                    Box(modifier = widthModifier.fillMaxHeight()) { itemContent(item) }
+                gridItemsIndexed(items = items, key = key) { index, item ->
+                    Box(modifier = widthModifier.fillMaxHeight()) { itemContent(index, item) }
                 }
             }
         } else {
@@ -134,8 +179,8 @@ public fun <T> ShowcaseRow(
                 contentPadding = contentPadding,
                 horizontalArrangement = Arrangement.spacedBy(itemSpacing),
             ) {
-                itemsIndexed(items = items, key = key) { _, item ->
-                    Box(modifier = widthModifier) { itemContent(item) }
+                itemsIndexed(items = items, key = key) { index, item ->
+                    Box(modifier = widthModifier) { itemContent(index, item) }
                 }
             }
         }

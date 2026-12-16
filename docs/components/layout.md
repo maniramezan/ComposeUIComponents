@@ -70,6 +70,11 @@ ShowcaseRow(
     items = apps,
     itemWidth = ShowcaseItemWidth.Peek(0.8f),
 ) { app -> AppCard(app) }
+
+// The two-argument overload supplies the item's zero-based collection position.
+ShowcaseRow(items = apps) { index, app ->
+    PositionedAppCard(app = app, position = index)
+}
 ```
 
 The sample browser includes a standalone `ShowcaseRow` page with live controls for sizing, row
