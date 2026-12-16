@@ -34,6 +34,12 @@ import io.github.maniramezan.compose.theme.AppTheme
  * when you want it presented as a modal bottom sheet. It owns the search query and
  * inline-expansion state. A blank [title] with no [confirmButton] renders no header, so the
  * host screen can supply its own.
+ *
+ * @param rowTestTag resolves a stable test tag for each row from its node identifier, so UI tests
+ *   can find a row without matching its localized title. It is called for leaves, expandable
+ *   parents and their children, and the tag goes on the row's clickable node. `null` leaves
+ *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
+ *   still goes to `confirmButton`; the overload without it tags no row.
  */
 @Composable
 public fun <ID : Any> SelectionListContent(
@@ -41,6 +47,7 @@ public fun <ID : Any> SelectionListContent(
     nodes: List<SelectionListNode<ID>>,
     selectedIds: Set<ID>,
     onSelect: (ID) -> Unit,
+    rowTestTag: (ID) -> String?,
     modifier: Modifier = Modifier,
     isSearchable: Boolean = false,
     searchPlaceholder: String = "",
@@ -111,6 +118,7 @@ public fun <ID : Any> SelectionListContent(
                         isIndented = false,
                         expanded = null,
                         onClick = { onSelect(node.id) },
+                        testTag = rowTestTag(node.id),
                     )
                 } else {
                     val expanded = isSearching || node.id in expandedIds
@@ -129,6 +137,7 @@ public fun <ID : Any> SelectionListContent(
                         },
                         expandedDescription = expandedDescription,
                         collapsedDescription = collapsedDescription,
+                        testTag = rowTestTag(node.id),
                     )
                     AnimatedVisibility(
                         visible = expanded,
@@ -159,6 +168,7 @@ public fun <ID : Any> SelectionListContent(
                                     isIndented = true,
                                     expanded = null,
                                     onClick = { onSelect(child.id) },
+                                    testTag = rowTestTag(child.id),
                                 )
                             }
                         }
@@ -167,6 +177,40 @@ public fun <ID : Any> SelectionListContent(
             }
         }
     }
+}
+
+/**
+ * [SelectionListContent] with no row test tags. See the overload taking `rowTestTag` to tag each
+ * row for UI tests; the parameters are otherwise the same.
+ */
+@Composable
+public fun <ID : Any> SelectionListContent(
+    title: String,
+    nodes: List<SelectionListNode<ID>>,
+    selectedIds: Set<ID>,
+    onSelect: (ID) -> Unit,
+    modifier: Modifier = Modifier,
+    isSearchable: Boolean = false,
+    searchPlaceholder: String = "",
+    noResultsText: String = "",
+    expandedDescription: String = "",
+    collapsedDescription: String = "",
+    confirmButton: (@Composable () -> Unit)? = null,
+) {
+    SelectionListContent(
+        title = title,
+        nodes = nodes,
+        selectedIds = selectedIds,
+        onSelect = onSelect,
+        modifier = modifier,
+        isSearchable = isSearchable,
+        searchPlaceholder = searchPlaceholder,
+        noResultsText = noResultsText,
+        expandedDescription = expandedDescription,
+        collapsedDescription = collapsedDescription,
+        confirmButton = confirmButton,
+        rowTestTag = { null },
+    )
 }
 
 /** The list title, with an optional trailing confirm control. */

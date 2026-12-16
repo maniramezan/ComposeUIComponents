@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import io.github.maniramezan.compose.theme.AppTheme
 import io.github.maniramezan.compose.utils.minimumTouchTargetHeight
@@ -106,6 +107,12 @@ public fun AssistantContextCard(
  * Callers own the action type, labels, selection rules, and enablement rules.
  * [icon] is optional and defaults to no leading icon, mirroring the
  * `systemImage` parameter on iOS's `AssistantQuickActionChipRow`.
+ *
+ * This overload gives each chip a test tag. It is required here and comes before [modifier],
+ * so a trailing lambda still goes to [icon]; the overload without it tags no chip.
+ *
+ * @param chipTestTag Resolves a stable test tag for each chip, so UI tests can find a chip
+ *   without matching its localized label. `null` leaves that chip untagged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,6 +121,7 @@ public fun <T> AssistantQuickActionChips(
     actionState: (T) -> AssistantQuickActionState,
     label: @Composable (T) -> String,
     onAction: (T) -> Unit,
+    chipTestTag: (T) -> String?,
     modifier: Modifier = Modifier,
     icon: (T) -> ImageVector? = { null },
 ) {
@@ -138,7 +146,10 @@ public fun <T> AssistantQuickActionChips(
                         // carry the accessible semantics for this action.
                         { Icon(imageVector = it, contentDescription = null) } // @check:suppress
                     },
-                modifier = Modifier.minimumTouchTargetHeight(minimumTouchTargetSize()),
+                modifier =
+                    Modifier
+                        .minimumTouchTargetHeight(minimumTouchTargetSize())
+                        .then(chipTestTag(action)?.let { Modifier.testTag(it) } ?: Modifier),
                 colors =
                     FilterChipDefaults.filterChipColors(
                         containerColor = AppTheme.colors.surface,
@@ -155,6 +166,30 @@ public fun <T> AssistantQuickActionChips(
             )
         }
     }
+}
+
+/**
+ * Generic horizontal quick-action chip row for assistant/chat flows, with no test tags. See the
+ * [AssistantQuickActionChips] overload taking `chipTestTag` to tag each chip for UI tests.
+ */
+@Composable
+public fun <T> AssistantQuickActionChips(
+    actions: List<T>,
+    actionState: (T) -> AssistantQuickActionState,
+    label: @Composable (T) -> String,
+    onAction: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: (T) -> ImageVector? = { null },
+) {
+    AssistantQuickActionChips(
+        actions = actions,
+        actionState = actionState,
+        label = label,
+        onAction = onAction,
+        modifier = modifier,
+        icon = icon,
+        chipTestTag = { null },
+    )
 }
 
 /** Status banner for unavailable providers, degraded service, or blocking errors. */

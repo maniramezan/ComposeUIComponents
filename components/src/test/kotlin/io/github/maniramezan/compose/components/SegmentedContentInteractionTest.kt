@@ -69,6 +69,23 @@ public class SegmentedContentInteractionTest {
     }
 
     @Test
+    public fun segmentTestTagMarksTheSelectableSlot() {
+        composeRule.setContent {
+            var selected by remember { mutableIntStateOf(0) }
+            SegmentedContent(
+                items = items.mapIndexed { index, item -> if (index == 2) item.copy(testTag = "segment.settings") else item },
+                selectedIndex = selected,
+                onSelectionChanged = { selected = it },
+            ) { _, item -> Text("${item.title} body") }
+        }
+
+        composeRule.onNodeWithTag("segment.settings").performClick().assertIsSelected()
+        composeRule.onNodeWithText("Settings body").assertIsDisplayed()
+        composeRule.onNodeWithTag("$SEGMENT_SLOT_VISUAL_TEST_TAG-2").assertDoesNotExist()
+        composeRule.onNodeWithTag("$SEGMENT_SLOT_VISUAL_TEST_TAG-0").assertIsDisplayed()
+    }
+
+    @Test
     public fun selectingSegmentSwapsContent() {
         composeRule.setContent {
             var selected by remember { mutableIntStateOf(0) }

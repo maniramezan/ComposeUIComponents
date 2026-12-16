@@ -61,11 +61,22 @@ import io.github.maniramezan.compose.utils.minimumTouchTargetWidth
  * The [title] backs the default [DefaultSegmentTitle] label; custom title slots
  * are free to render anything (icons, badges, multi-line text) and may ignore
  * the title string entirely.
+ *
+ * @property testTag A stable test tag for the segment, so UI tests can find it without
+ *   matching its localized title. It goes on the selectable slot, which carries the tab
+ *   role and selected state. `null` (the default) leaves the slot with the component's
+ *   own tag.
  */
 @Immutable
-public data class SegmentedItem(
-    public val title: String,
-)
+public data class SegmentedItem
+    @JvmOverloads
+    constructor(
+        public val title: String,
+        public val testTag: String? = null,
+    ) {
+        @Deprecated("Use the copy with testTag.", level = DeprecationLevel.HIDDEN)
+        public fun copy(title: String = this.title): SegmentedItem = SegmentedItem(title = title, testTag = testTag)
+    }
 
 /**
  * Visual style of the selection chrome shown on the active segment.
@@ -657,7 +668,7 @@ private fun SegmentSlot(
             modifier
                 .then(selectableModifier)
                 .then(slotSizeModifier)
-                .testTag("$SEGMENT_SLOT_VISUAL_TEST_TAG-$index")
+                .testTag(item.testTag ?: "$SEGMENT_SLOT_VISUAL_TEST_TAG-$index")
                 .clip(slotShape)
                 .background(segmentBg)
                 .indication(interactionSource, indication)

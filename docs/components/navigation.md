@@ -186,6 +186,8 @@ SegmentedContent(
 
 Use `SegmentSelectionIndicator` to choose between `Pill` (filled background, iOS-segmented feel), `Underline` (Material-tab feel), or `None` (style entirely through the title slot). Use `SegmentFitMode.EvenWhenFits` for distribute-evenly-or-scroll behavior, or `SegmentFitMode.Intrinsic` to always size segments to their content.
 
+Set `SegmentedItem.testTag` to give a segment a stable test tag, so UI tests can select a segment without matching its localized title. The tag goes on the selectable slot, which carries the tab role and selected state.
+
 ## PageIndicator
 
 Use [PageIndicator](page-indicator.md) for standalone page position dots or bind it to a
