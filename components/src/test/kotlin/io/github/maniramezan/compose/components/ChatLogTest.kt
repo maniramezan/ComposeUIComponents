@@ -3,19 +3,23 @@ package io.github.maniramezan.compose.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.maniramezan.compose.theme.AppTheme
 import io.github.maniramezan.testcommons.compose.ThemedComposeRule
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +30,31 @@ import org.robolectric.annotation.Config
 public class ChatLogTest {
     @get:Rule
     public val composeRule = ThemedComposeRule(theme = { content -> AppTheme(content = content) })
+
+    @Test
+    public fun userStaysToTheRightOfAssistantInBothDirections() {
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                ChatLog(
+                    messages =
+                        listOf(
+                            ChatMessage("1", ChatMessageSender.User, ChatMessageState.Content("Hello")),
+                            ChatMessage("2", ChatMessageSender.Assistant, ChatMessageState.Content("مرحبا")),
+                        ),
+                    idleHint = "",
+                    errorAction = ChatErrorAction("Failed", "Retry", {}),
+                )
+            }
+        }
+
+        for (layout in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            composeRule.runOnIdle { direction = layout }
+            val user = composeRule.onNodeWithText("Hello").fetchSemanticsNode().boundsInRoot
+            val assistant = composeRule.onNodeWithText("مرحبا").fetchSemanticsNode().boundsInRoot
+            assertTrue(user.left > assistant.right)
+        }
+    }
 
     @Test
     public fun rendersIdleHintWhenMessagesAreEmpty() {
