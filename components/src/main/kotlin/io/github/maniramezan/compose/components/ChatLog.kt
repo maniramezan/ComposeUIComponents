@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -169,18 +169,13 @@ private fun ChatBubble(
     content: @Composable (ChatMessageSender, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val horizontalArrangement =
-        when (message.sender) {
-            ChatMessageSender.User -> Arrangement.End
-            ChatMessageSender.Assistant -> Arrangement.Start
-        }
     val contentAlignment =
         when (message.sender) {
-            ChatMessageSender.User -> Alignment.CenterEnd
-            ChatMessageSender.Assistant -> Alignment.CenterStart
+            ChatMessageSender.User -> AbsoluteAlignment.CenterRight
+            ChatMessageSender.Assistant -> AbsoluteAlignment.CenterLeft
         }
 
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = horizontalArrangement) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = contentAlignment) {
         Box(modifier = Modifier.fillMaxWidth(CHAT_BUBBLE_MAX_WIDTH_FRACTION), contentAlignment = contentAlignment) {
             when (message.state) {
                 is ChatMessageState.Content -> ChatContentBubble(message = message, content = content)
