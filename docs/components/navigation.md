@@ -197,6 +197,18 @@ SegmentedContent(
 
 Use `SegmentSelectionIndicator` to choose between `Pill` (filled background, iOS-segmented feel), `Underline` (Material-tab feel), or `None` (style entirely through the title slot). Use `SegmentFitMode.EvenWhenFits` for distribute-evenly-or-scroll behavior, or `SegmentFitMode.Intrinsic` to always size segments to their content.
 
+For long lists, pair `SegmentFitMode.Intrinsic` with `SegmentWidthMode.Fill`.
+This lets the lazy row compose titles on demand. Other modes measure all titles
+to decide how much space the row needs, so keep custom titles free of side effects.
+
+Both densities keep a 48dp minimum touch target. Choose `SegmentDensity.Compact`
+to reduce label padding when space is tight.
+
+The underline expands from the center on selection and contracts on deselection.
+The indicator, default label and panel fade use `AppTheme.motion.shortMillis`.
+Selection follows the index. When the list shrinks, the displayed index is
+clamped and removed panels are skipped during the transition.
+
 Set `SegmentedItem.testTag` to give a segment a stable test tag, so UI tests can select a segment without matching its localized title. The tag goes on the selectable slot, which carries the tab role and selected state.
 
 ## PageIndicator

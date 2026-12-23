@@ -154,6 +154,13 @@ public class ComponentCategoryScreenshotTest {
     }
 
     @Test
+    public fun segmentedContentUnderline() {
+        captureRoboImage("build/outputs/roborazzi/segmented-content-underline.png") {
+            SegmentedContentUnderlinePreview()
+        }
+    }
+
+    @Test
     public fun segmentedContentUnevenTitlesAtDoubleFontScale() {
         captureRoboImage("build/outputs/roborazzi/segmented-content-uneven-font200.png") {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
