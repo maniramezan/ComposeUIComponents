@@ -73,6 +73,7 @@ public fun SegmentedContentOverflowPreview(): Unit =
     }
 
 @PreviewLightDark
+@PreviewFontScale
 @Preview(name = "SegmentedContent – Underline", group = "Navigation")
 @Composable
 public fun SegmentedContentUnderlinePreview(): Unit =

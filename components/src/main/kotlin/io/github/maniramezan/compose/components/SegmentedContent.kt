@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -123,15 +122,7 @@ public enum class SegmentDensity {
     /** Standard internal padding with a 48dp minimum touch target (default). */
     Regular,
 
-    /**
-     * Reduced internal padding matching a native compact segmented control.
-     * Unlike [Regular], Compact does **not** enforce a 48dp minimum height —
-     * the whole slot (highlight/underline, clickable area, and bar height)
-     * shrinks together, with no floating gap between what's tappable and
-     * what's drawn. Only use Compact where a shorter-than-48dp tap target is
-     * acceptable (e.g. a dense secondary control with generous surrounding
-     * spacing) — not as a primary, standalone navigation control.
-     */
+    /** Reduced label padding with the same 48dp minimum touch target. */
     Compact,
 }
 
@@ -239,7 +230,7 @@ public fun SegmentedContent(
             label = "SegmentedContent",
             modifier = fillModifier,
         ) { idx ->
-            segmentContent(idx, items[idx])
+            items.getOrNull(idx)?.let { item -> segmentContent(idx, item) }
         }
     }
 }
@@ -263,6 +254,7 @@ internal fun DefaultSegmentTitle(
         }
     val color by animateColorAsState(
         targetValue = if (isSelected) selectedColor else AppTheme.colors.onSurfaceVariant,
+        animationSpec = tween(AppTheme.motion.shortMillis),
         label = "segmentTitleColor",
     )
     Text(
@@ -291,7 +283,6 @@ private fun SegmentBar(
     val itemSpacingPx = with(LocalDensity.current) { AppTheme.spacing.half.roundToPx() }
     val barShape =
         if (indicator == SegmentSelectionIndicator.Pill) AppTheme.shapes.pill else RectangleShape
-    val barBg = backgroundColor
     val fillWidth = widthMode == SegmentWidthMode.Fill
     val outerModifier =
         if (fillWidth) Modifier.fillMaxWidth() else Modifier
@@ -300,31 +291,28 @@ private fun SegmentBar(
         modifier =
             modifier
                 .then(outerModifier)
-                .background(barBg, barShape)
+                .background(backgroundColor, barShape)
                 .clip(barShape),
     ) {
         SubcomposeLayout(modifier = Modifier.padding(AppTheme.spacing.half)) { constraints ->
-            // Measure intrinsic title widths (with tap padding) to decide between
-            // even distribution and horizontal scroll. This pass is never placed,
-            // and its semantics are cleared so the throwaway titles don't appear
-            // twice to accessibility services or UI tests.
             val intrinsicWidths =
-                subcompose("intrinsic") {
-                    items.forEachIndexed { i, item ->
-                        Box(
-                            modifier =
-                                Modifier
-                                    .clearAndSetSemantics {}
-                                    .minimumTouchTargetWidth(minimumTouchTargetSize())
-                                    .padding(
-                                        horizontal = AppTheme.spacing.x2,
-                                        vertical = AppTheme.spacing.x1,
-                                    ),
-                        ) {
-                            segmentTitle(i, item, i == selectedIndex)
+                if (fillWidth && fitMode == SegmentFitMode.Intrinsic) {
+                    emptyList()
+                } else {
+                    subcompose("intrinsic") {
+                        items.forEachIndexed { i, item ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .clearAndSetSemantics {}
+                                        .minimumTouchTargetWidth(minimumTouchTargetSize())
+                                        .padding(segmentPadding(density)),
+                            ) {
+                                segmentTitle(i, item, i == selectedIndex)
+                            }
                         }
-                    }
-                }.map { it.measure(constraints.copy(minWidth = 0)).width }
+                    }.map { it.measure(constraints.copy(minWidth = 0)).width }
+                }
 
             val (useEven, useScrollable) =
                 segmentRowLayout(
@@ -337,38 +325,28 @@ private fun SegmentBar(
 
             val mainPlaceables =
                 subcompose("main") {
-                    when {
-                        useEven ->
-                            EvenSegmentRow(
-                                items = items,
-                                selectedIndex = selectedIndex,
-                                onSelectionChanged = onSelectionChanged,
-                                indicator = indicator,
-                                density = density,
-                                unselectedSegmentColor = unselectedSegmentColor,
-                                segmentTitle = segmentTitle,
-                            )
-                        useScrollable ->
-                            ScrollableSegmentRow(
-                                items = items,
-                                selectedIndex = selectedIndex,
-                                onSelectionChanged = onSelectionChanged,
-                                indicator = indicator,
-                                density = density,
-                                backgroundColor = backgroundColor,
-                                unselectedSegmentColor = unselectedSegmentColor,
-                                segmentTitle = segmentTitle,
-                            )
-                        else ->
-                            IntrinsicSegmentRow(
-                                items = items,
-                                selectedIndex = selectedIndex,
-                                onSelectionChanged = onSelectionChanged,
-                                indicator = indicator,
-                                density = density,
-                                unselectedSegmentColor = unselectedSegmentColor,
-                                segmentTitle = segmentTitle,
-                            )
+                    if (useScrollable) {
+                        ScrollableSegmentRow(
+                            items = items,
+                            selectedIndex = selectedIndex,
+                            onSelectionChanged = onSelectionChanged,
+                            indicator = indicator,
+                            density = density,
+                            backgroundColor = backgroundColor,
+                            unselectedSegmentColor = unselectedSegmentColor,
+                            segmentTitle = segmentTitle,
+                        )
+                    } else {
+                        SegmentRow(
+                            even = useEven,
+                            items = items,
+                            selectedIndex = selectedIndex,
+                            onSelectionChanged = onSelectionChanged,
+                            indicator = indicator,
+                            density = density,
+                            unselectedSegmentColor = unselectedSegmentColor,
+                            segmentTitle = segmentTitle,
+                        )
                     }
                 }.map { it.measure(constraints) }
 
@@ -419,38 +397,8 @@ internal fun segmentRowLayout(
 }
 
 @Composable
-private fun EvenSegmentRow(
-    items: List<SegmentedItem>,
-    selectedIndex: Int,
-    onSelectionChanged: (Int) -> Unit,
-    indicator: SegmentSelectionIndicator,
-    density: SegmentDensity,
-    unselectedSegmentColor: Color,
-    segmentTitle: @Composable (Int, SegmentedItem, Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.half),
-    ) {
-        items.forEachIndexed { i, item ->
-            SegmentSlot(
-                index = i,
-                item = item,
-                isSelected = i == selectedIndex,
-                indicator = indicator,
-                onClick = { onSelectionChanged(i) },
-                density = density,
-                unselectedSegmentColor = unselectedSegmentColor,
-                segmentTitle = segmentTitle,
-                fillVisualWidth = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun IntrinsicSegmentRow(
+private fun SegmentRow(
+    even: Boolean,
     items: List<SegmentedItem>,
     selectedIndex: Int,
     onSelectionChanged: (Int) -> Unit,
@@ -465,6 +413,7 @@ private fun IntrinsicSegmentRow(
     ) {
         items.forEachIndexed { i, item ->
             SegmentSlot(
+                modifier = if (even) Modifier.weight(1f) else Modifier,
                 index = i,
                 item = item,
                 isSelected = i == selectedIndex,
@@ -496,23 +445,20 @@ private fun ScrollableSegmentRow(
     // viewport start (peeking the previous one); it clamps naturally at the
     // first/last item, where the opposite neighbour peeks instead.
     val peekPx = with(LocalDensity.current) { AppTheme.spacing.x4.roundToPx() }
-    LaunchedEffect(selectedIndex) {
+    LaunchedEffect(selectedIndex, peekPx) {
         state.animateScrollToItem(selectedIndex, scrollOffset = -peekPx)
     }
-    val showLeading by remember {
-        derivedStateOf {
-            state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
-        }
-    }
-    val showTrailing by remember {
-        derivedStateOf {
-            val last = state.layoutInfo.visibleItemsInfo.lastOrNull()
-            last != null &&
-                (last.index < items.lastIndex || (last.offset + last.size) > state.layoutInfo.viewportEndOffset)
-        }
-    }
-    val leadingAlpha by animateFloatAsState(if (showLeading) 1f else 0f, label = "leadingFade")
-    val trailingAlpha by animateFloatAsState(if (showTrailing) 1f else 0f, label = "trailingFade")
+    val fadeSpec = tween<Float>(AppTheme.motion.shortMillis)
+    val leadingAlpha by animateFloatAsState(
+        targetValue = if (state.canScrollBackward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "leadingFade",
+    )
+    val trailingAlpha by animateFloatAsState(
+        targetValue = if (state.canScrollForward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "trailingFade",
+    )
 
     val fadeColor = backgroundColor
     val fadeWidthPx = with(LocalDensity.current) { AppTheme.spacing.x3.toPx() }
@@ -614,7 +560,6 @@ private fun SegmentSlot(
     unselectedSegmentColor: Color,
     segmentTitle: @Composable (Int, SegmentedItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    fillVisualWidth: Boolean = false,
 ) {
     val segmentBg by animateColorAsState(
         targetValue =
@@ -623,35 +568,11 @@ private fun SegmentSlot(
                 indicator != SegmentSelectionIndicator.None -> unselectedSegmentColor
                 else -> Color.Transparent
             },
+        animationSpec = tween(AppTheme.motion.shortMillis),
         label = "segmentBg",
-    )
-    val underlineColor by animateColorAsState(
-        targetValue =
-            if (indicator == SegmentSelectionIndicator.Underline && isSelected) {
-                AppTheme.colors.primary
-            } else {
-                Color.Transparent
-            },
-        label = "segmentUnderline",
     )
     val slotShape =
         if (indicator == SegmentSelectionIndicator.Pill) AppTheme.shapes.pill else RectangleShape
-    val titleVerticalPadding =
-        if (density == SegmentDensity.Compact) AppTheme.spacing.half else AppTheme.spacing.x1
-    val visualWidthModifier = if (fillVisualWidth) Modifier.fillMaxWidth() else Modifier
-    // The clickable/highlighted area is a single box — never a smaller visual
-    // box floating inside a larger invisible touch target — so highlighting a
-    // segment always highlights the *whole* tappable slot, with no gap.
-    // Regular hugs a full 48dp minimum (width + height); Compact only hugs
-    // width (for horizontal tap comfort and to fill EvenSegmentRow slots) and
-    // otherwise sizes to content + [titleVerticalPadding], so the whole slot
-    // — bar height included — actually gets shorter, not just its padding.
-    val slotSizeModifier =
-        if (density == SegmentDensity.Compact) {
-            visualWidthModifier.minimumTouchTargetWidth(minimumTouchTargetSize())
-        } else {
-            visualWidthModifier.minimumTouchTarget(minimumTouchTargetSize())
-        }
     val interactionSource = remember { MutableInteractionSource() }
     val indication = LocalIndication.current
     val selectableModifier =
@@ -667,34 +588,42 @@ private fun SegmentSlot(
         modifier =
             modifier
                 .then(selectableModifier)
-                .then(slotSizeModifier)
+                .minimumTouchTarget(minimumTouchTargetSize())
                 .testTag(item.testTag ?: "$SEGMENT_SLOT_VISUAL_TEST_TAG-$index")
                 .clip(slotShape)
-                .background(segmentBg)
+                .drawBehind { drawRect(segmentBg) }
                 .indication(interactionSource, indication)
-                .padding(horizontal = AppTheme.spacing.x2, vertical = titleVerticalPadding),
+                .padding(segmentPadding(density)),
         contentAlignment = Alignment.Center,
     ) {
         segmentTitle(index, item, isSelected)
-        // Tab-style underline pinned to the bottom edge of the slot.
-        // matchParentSize (not fillMaxWidth) because outside EvenSegmentRow this
-        // Box's incoming constraints are unbounded (Intrinsic/Scrollable rows
-        // don't stretch the slot) — fillMaxWidth would resolve to zero there.
-        // matchParentSize instead tracks the slot's resolved size, which the
-        // title content (the other child) already determines.
         if (indicator == SegmentSelectionIndicator.Underline) {
+            val progress by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0f,
+                animationSpec = tween(AppTheme.motion.shortMillis),
+                label = "segmentUnderline",
+            )
+            val color = AppTheme.colors.primary
+            val thickness = AppTheme.stroke.thick
             Box(
-                modifier = Modifier.matchParentSize(),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(AppTheme.stroke.thick)
-                            .background(underlineColor),
-                )
-            }
+                modifier =
+                    Modifier.matchParentSize().drawBehind {
+                        val width = size.width * progress
+                        val height = thickness.toPx().coerceAtMost(size.height)
+                        drawRect(
+                            color = color,
+                            topLeft = Offset((size.width - width) / 2f, size.height - height),
+                            size = Size(width, height),
+                        )
+                    },
+            )
         }
     }
 }
+
+@Composable
+private fun segmentPadding(density: SegmentDensity): PaddingValues =
+    when (density) {
+        SegmentDensity.Regular -> PaddingValues(horizontal = AppTheme.spacing.x2, vertical = AppTheme.spacing.x1)
+        SegmentDensity.Compact -> PaddingValues(horizontal = AppTheme.spacing.x1, vertical = AppTheme.spacing.half)
+    }

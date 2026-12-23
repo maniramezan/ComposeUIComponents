@@ -105,6 +105,21 @@ public class SegmentedContentInteractionTest {
     }
 
     @Test
+    public fun removingSelectedSegmentDuringCrossfadeKeepsContentInBounds() {
+        var visibleItems by mutableStateOf(items)
+        composeRule.setContent {
+            SegmentedContent(items = visibleItems, selectedIndex = 2, onSelectionChanged = {}) { index, item ->
+                Text("$index ${item.title} body")
+            }
+        }
+
+        composeRule.onNodeWithText("2 Settings body").assertIsDisplayed()
+        composeRule.runOnIdle { visibleItems = items.take(1) }
+        composeRule.onNodeWithText("0 Overview body").assertIsDisplayed()
+        composeRule.onNodeWithText("Overview").assertIsSelected()
+    }
+
+    @Test
     public fun selectedSegmentExposesSelectedState() {
         composeRule.setContent {
             SegmentedContent(
@@ -167,39 +182,16 @@ public class SegmentedContentInteractionTest {
     }
 
     @Test
-    public fun compactDensityRendersAVisuallyShorterSlotThanRegular() {
-        var density by mutableStateOf(SegmentDensity.Regular)
+    public fun compactDensityPreservesMinimumTargetSize() {
         composeRule.setContent {
             SegmentedContent(
                 items = items,
-                selectedIndex = 0,
-                onSelectionChanged = {},
-                density = density,
-            ) { _, item -> Text("${item.title} body") }
+                density = SegmentDensity.Compact,
+                widthMode = SegmentWidthMode.Fit,
+            ) { _, _ -> }
         }
-        val regularVisualHeight =
-            composeRule
-                .onNodeWithTag("$SEGMENT_SLOT_VISUAL_TEST_TAG-0", useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .size.height
 
-        density = SegmentDensity.Compact
-        composeRule.waitForIdle()
-
-        val compactVisualHeight =
-            composeRule
-                .onNodeWithTag("$SEGMENT_SLOT_VISUAL_TEST_TAG-0", useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .size.height
-
-        // Compact's whole point is a visually shorter/denser highlight than Regular —
-        // and because the highlighted box and the clickable/touch-target box are the
-        // exact same node (see highlightedAreaIsAlwaysExactlyTheClickableArea below),
-        // that shorter highlight IS the whole slot's footprint, not just its padding.
-        assert(compactVisualHeight < regularVisualHeight) {
-            "Expected Compact's visual slot ($compactVisualHeight px) to be shorter than " +
-                "Regular's ($regularVisualHeight px)"
-        }
+        composeRule.onNodeWithText("Overview").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
     }
 
     @Test
@@ -231,6 +223,24 @@ public class SegmentedContentInteractionTest {
                         "same node for density=$nextDensity",
                 )
         }
+    }
+
+    @Test
+    public fun intrinsicFillDoesNotComposeDistantTitlesForMeasurement() {
+        val manyItems = List(100) { SegmentedItem("Tab $it") }
+        composeRule.setContent {
+            SegmentedContent(
+                items = manyItems,
+                modifier = Modifier.width(200.dp),
+                fitMode = SegmentFitMode.Intrinsic,
+                segmentTitle = { index, item, _ ->
+                    check(index != manyItems.lastIndex)
+                    Text(item.title)
+                },
+            ) { _, _ -> }
+        }
+
+        composeRule.onNodeWithText("Tab 0").assertIsSelected()
     }
 
     @Test
