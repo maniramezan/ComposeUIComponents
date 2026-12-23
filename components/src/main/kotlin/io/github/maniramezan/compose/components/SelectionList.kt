@@ -1,8 +1,5 @@
 package io.github.maniramezan.compose.components
 
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -43,7 +40,6 @@ import androidx.compose.ui.Modifier
  *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
  *   still goes to `confirmButton`; the overload without it tags no row.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun <ID : Any> SelectionList(
     title: String,
@@ -127,7 +123,6 @@ public fun <ID : Any> SelectionList(
  *   that row untagged. It is required here and comes before `modifier`, so a trailing lambda
  *   still goes to `confirmButton`; the overload without it tags no row.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun <ID : Any> SelectionList(
     title: String,
@@ -144,11 +139,7 @@ public fun <ID : Any> SelectionList(
     collapsedDescription: String = "",
     confirmButton: (@Composable () -> Unit)? = null,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    FullyExpandedModalSheet(onDismissRequest = onDismissRequest, modifier = modifier) {
         SelectionListContent(
             title = title,
             nodes = nodes,
