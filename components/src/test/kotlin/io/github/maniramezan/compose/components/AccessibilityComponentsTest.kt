@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.maniramezan.compose.icons.defaultAppIcons
 import io.github.maniramezan.compose.theme.AppTheme
-import io.github.maniramezan.testcommons.compose.MinimumTouchTargetSize
 import io.github.maniramezan.testcommons.compose.assertMinimumTouchTarget
 import io.github.maniramezan.testcommons.compose.onNodeWithRequiredContentDescription
 import org.junit.Rule
@@ -141,6 +141,25 @@ public class AccessibilityComponentsTest {
     }
 
     @Test
+    public fun tabRowKeepsSelectionInBoundsAsTabsChange() {
+        var tabs by mutableStateOf(listOf("First", "Second", "Third"))
+        var selectedIndex by mutableStateOf(2)
+        composeRule.setContent {
+            AppTheme {
+                TabRow(tabs, selectedIndex, onItemSelected = { error("Unexpected selection") })
+            }
+        }
+
+        composeRule.onNodeWithText("Third").assertIsSelected()
+        composeRule.runOnIdle { tabs = tabs.take(2) }
+        composeRule.onNodeWithText("Second").assertIsSelected()
+        composeRule.runOnIdle { selectedIndex = -1 }
+        composeRule.onNodeWithText("First").assertIsSelected()
+        composeRule.runOnIdle { tabs = emptyList() }
+        composeRule.onNodeWithText("First").assertDoesNotExist()
+    }
+
+    @Test
     public fun segmentedControlExposesSelectionState() {
         composeRule.setContent {
             AppTheme {
@@ -153,52 +172,29 @@ public class AccessibilityComponentsTest {
         }
 
         composeRule.onNodeWithText("Day").assertIsNotSelected()
-        composeRule.onNodeWithText("Week").assertIsSelected()
+        composeRule
+            .onNodeWithText("Week")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsSelected()
         composeRule.onNodeWithText("Month").assertIsNotSelected()
     }
 
     @Test
-    public fun segmentedControlCompactDensityIsNotFlooredToMinimumTouchTarget() {
-        var density by mutableStateOf(SegmentDensity.Regular)
+    public fun compactSegmentedControlPreservesTouchTargets() {
         composeRule.setContent {
             AppTheme {
                 SegmentedControl(
                     options = listOf("Day", "Week", "Month"),
                     selectedIndex = 0,
                     onOptionSelected = {},
-                    density = density,
+                    density = SegmentDensity.Compact,
+                    widthMode = SegmentWidthMode.Fit,
                 )
             }
         }
-        val minTouchTargetPx = with(composeRule.density) { MinimumTouchTargetSize.roundToPx() }
-        val regularHeight =
-            composeRule
-                .onNodeWithText("Day")
-                .fetchSemanticsNode()
-                .size.height
 
-        density = SegmentDensity.Compact
-        composeRule.waitForIdle()
-
-        val compactHeight =
-            composeRule
-                .onNodeWithText("Day")
-                .fetchSemanticsNode()
-                .size.height
-
-        // Same bug class as SegmentedContent: if Compact were ever pinned to the same 48dp
-        // minimum height as Regular again, this fails outright -- a "smaller" difference of a
-        // couple of px (from content alone crossing the 48dp floor at different margins) is not
-        // enough; Compact must render strictly *below* the minimum touch target Regular meets.
-        assert(regularHeight >= minTouchTargetPx) {
-            "Expected Regular ($regularHeight px) to still meet the $MinimumTouchTargetSize " +
-                "minimum touch target ($minTouchTargetPx px)"
-        }
-        assert(compactHeight < minTouchTargetPx) {
-            "Expected Compact ($compactHeight px) to render below the $MinimumTouchTargetSize " +
-                "minimum touch target ($minTouchTargetPx px) -- otherwise density does nothing " +
-                "visually once content is tall enough to cross that floor either way"
-        }
+        composeRule.onNodeWithText("Day").assertMinimumTouchTarget()
+        composeRule.onNodeWithText("Month").assertMinimumTouchTarget()
     }
 
     @Test

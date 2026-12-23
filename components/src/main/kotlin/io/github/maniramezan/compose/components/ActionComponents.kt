@@ -15,7 +15,9 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import io.github.maniramezan.compose.theme.AppTheme
@@ -143,12 +145,7 @@ public fun FAB(
  * @param onOptionSelected Called with the tapped index.
  * @param modifier Modifier applied to the outer [Row].
  * @param enabled Whether all segments respond to interaction.
- * @param density [SegmentDensity.Regular] uses standard button padding with a
- *   48dp minimum touch target. [SegmentDensity.Compact] reduces vertical
- *   padding **and** does not enforce that 48dp minimum, so the whole control
- *   actually renders shorter — not just its internal padding. Only use
- *   Compact where a shorter-than-48dp tap target is acceptable (see
- *   [SegmentDensity.Compact]'s KDoc).
+ * @param density Compact reduces label padding while preserving a 48dp minimum target.
  * @param widthMode [SegmentWidthMode.Fill] distributes buttons evenly across
  *   the full available width; [SegmentWidthMode.Fit] lets each button wrap to
  *   its content width.
@@ -163,12 +160,11 @@ public fun SegmentedControl(
     density: SegmentDensity = SegmentDensity.Regular,
     widthMode: SegmentWidthMode = SegmentWidthMode.Fill,
 ) {
-    val verticalPadding =
-        if (density == SegmentDensity.Compact) AppTheme.spacing.half else AppTheme.spacing.sm
+    val compact = density == SegmentDensity.Compact
     val contentPadding =
         PaddingValues(
-            horizontal = AppTheme.spacing.lg,
-            vertical = verticalPadding,
+            horizontal = if (compact) AppTheme.spacing.x1 else AppTheme.spacing.lg,
+            vertical = if (compact) AppTheme.spacing.half else AppTheme.spacing.sm,
         )
     Row(
         modifier = modifier.selectableGroup(),
@@ -176,21 +172,16 @@ public fun SegmentedControl(
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex
-            val baseModifier =
-                Modifier
-                    .then(
-                        if (density == SegmentDensity.Compact) {
-                            Modifier
-                        } else {
-                            Modifier.minimumTouchTargetHeight(minimumTouchTargetSize())
-                        },
-                    ).semantics { this.selected = selected }
             val segmentModifier =
-                if (widthMode == SegmentWidthMode.Fill) baseModifier.weight(1f) else baseModifier
+                if (widthMode == SegmentWidthMode.Fill) Modifier.weight(1f) else Modifier
             Button(
                 onClick = { onOptionSelected(index) },
                 enabled = enabled,
-                modifier = segmentModifier,
+                modifier =
+                    segmentModifier.minimumTouchTarget(minimumTouchTargetSize()).semantics {
+                        role = Role.RadioButton
+                        this.selected = selected
+                    },
                 contentPadding = contentPadding,
                 colors =
                     ButtonDefaults.buttonColors(
