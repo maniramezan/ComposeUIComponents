@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -27,10 +28,12 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.maniramezan.compose.theme.AppTheme
 import io.github.maniramezan.testcommons.compose.ThemedComposeRule
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -192,6 +195,27 @@ public class SegmentedContentInteractionTest {
         }
 
         composeRule.onNodeWithText("Overview").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h640dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public fun compactDensityIsNarrowerThanRegularInFitMode() {
+        var density by mutableStateOf(SegmentDensity.Regular)
+        composeRule.setContent {
+            SegmentedContent(
+                items = items,
+                density = density,
+                widthMode = SegmentWidthMode.Fit,
+            ) { _, _ -> }
+        }
+
+        fun overviewWidth() = composeRule.onNodeWithText("Overview").getUnclippedBoundsInRoot().width
+        val regularWidth = overviewWidth()
+        density = SegmentDensity.Compact
+        composeRule.waitForIdle()
+
+        assertTrue(overviewWidth() < regularWidth)
     }
 
     @Test

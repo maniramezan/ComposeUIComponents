@@ -15,6 +15,7 @@ import io.github.maniramezan.compose.components.IconButton
 import io.github.maniramezan.compose.components.PrimaryButton
 import io.github.maniramezan.compose.components.SecondaryButton
 import io.github.maniramezan.compose.components.SegmentDensity
+import io.github.maniramezan.compose.components.SegmentWidthMode
 import io.github.maniramezan.compose.components.SegmentedControl
 import io.github.maniramezan.compose.components.SingleChoiceSegmentedButtonRow
 import io.github.maniramezan.compose.components.TextButton
@@ -157,6 +158,10 @@ internal fun SegmentedControlPage() {
     var densityIndex by remember { mutableIntStateOf(0) }
     val density = if (densityIndex == 0) SegmentDensity.Regular else SegmentDensity.Compact
 
+    val widthModeOptions = listOf("Fill", "Fit")
+    var widthModeIndex by remember { mutableIntStateOf(0) }
+    val widthMode = if (widthModeIndex == 0) SegmentWidthMode.Fill else SegmentWidthMode.Fit
+
     SamplePage(
         preview = {
             SegmentedControl(
@@ -165,6 +170,7 @@ internal fun SegmentedControlPage() {
                 onOptionSelected = { selected = it },
                 enabled = enabled,
                 density = density,
+                widthMode = widthMode,
             )
             Text(text = "Selected: ${options[selected]}")
         },
@@ -175,6 +181,12 @@ internal fun SegmentedControlPage() {
                 options = densityOptions,
                 selectedIndex = densityIndex,
                 onOptionSelected = { densityIndex = it },
+            )
+            ControlSegmented(
+                label = "Width mode",
+                options = widthModeOptions,
+                selectedIndex = widthModeIndex,
+                onOptionSelected = { widthModeIndex = it },
             )
         },
     )

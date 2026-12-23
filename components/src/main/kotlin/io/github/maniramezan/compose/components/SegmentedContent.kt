@@ -116,7 +116,8 @@ public enum class SegmentWidthMode {
 }
 
 /**
- * Controls the vertical density (height) of the segment bar.
+ * Controls the label padding of the segments. Both densities keep a 48dp minimum
+ * target.
  */
 public enum class SegmentDensity {
     /** Standard internal padding with a 48dp minimum touch target (default). */

@@ -33,14 +33,19 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import io.github.maniramezan.compose.theme.AppTheme
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -196,30 +201,13 @@ public fun PaginatedContent(
             .collect { page -> currentOnPageChanged?.invoke(page) }
     }
 
-    // Peek-and-return animation hinting the content is scrollable
-    val motion = AppTheme.motion
-    if (showScrollHint && pages.size > 1 && motion.longMillis > 0) {
-        LaunchedEffect(pagerState, motion) {
-            val initialPage = pagerState.currentPage
-            delay(600L)
-            if (pagerState.currentPage == initialPage && !pagerState.isScrollInProgress && pagerState.canScrollForward) {
-                pagerState.animateScrollToPage(
-                    page = initialPage,
-                    pageOffsetFraction = 0.25f,
-                    animationSpec = tween(durationMillis = motion.longMillis, easing = motion.emphasizedEasing),
-                )
-                pagerState.animateScrollToPage(
-                    page = initialPage,
-                    animationSpec = tween(durationMillis = motion.mediumMillis, easing = motion.emphasizedEasing),
-                )
-            }
-        }
-    }
+    ScrollHintEffect(pagerState = pagerState, pageCount = pages.size, showScrollHint = showScrollHint)
 
     // For unidirectional: intercept backward scroll gestures
+    val layoutDirection = LocalLayoutDirection.current
     val nestedScrollConnection =
         if (direction == PageDirection.Unidirectional) {
-            remember { ForwardOnlyNestedScrollConnection() }
+            remember(layoutDirection) { ForwardOnlyNestedScrollConnection(layoutDirection) }
         } else {
             null
         }
@@ -285,17 +273,70 @@ public fun PaginatedContent(
 }
 
 /**
- * A [NestedScrollConnection] that consumes all backward (right-to-left in LTR)
- * scroll so the pager cannot go to a previous page.
+ * Plays the peek-and-return animation hinting that the content is scrollable, at
+ * most once per [pagerState], starting when the hint first becomes eligible (for
+ * example, once a second page has loaded).
  *
- * In LTR, swiping left (scrolling right / positive delta.x) goes to next page
- * — that's allowed. Swiping right (negative delta.x in scroll terms) goes back
- * — that's consumed.
- *
- * Note: HorizontalPager uses negative x offset for "next" (because content
- * moves left). So positive available.x means user is dragging right = going back.
+ * [showScrollHint] and the motion tokens are read as they change instead of keying
+ * the effect, so updating them never replays the hint. Disabling the hint (or
+ * setting `longMillis` to zero) during a peek cancels it and returns to the initial
+ * page. A peek interrupted by anything else, such as a user drag, is left alone.
  */
-private class ForwardOnlyNestedScrollConnection : NestedScrollConnection {
+@Composable
+private fun ScrollHintEffect(
+    pagerState: PagerState,
+    pageCount: Int,
+    showScrollHint: Boolean,
+) {
+    val motion = AppTheme.motion
+    val currentMotion by rememberUpdatedState(motion)
+    val enabled by rememberUpdatedState(showScrollHint && pageCount > 1 && motion.longMillis > 0)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { enabled }.first { it }
+        val initialPage = pagerState.currentPage
+        delay(600L)
+        val untouched = pagerState.currentPage == initialPage && !pagerState.isScrollInProgress
+        if (!enabled || !untouched || !pagerState.canScrollForward) return@LaunchedEffect
+
+        val peek =
+            launch {
+                pagerState.animateScrollToPage(
+                    page = initialPage,
+                    pageOffsetFraction = 0.25f,
+                    animationSpec =
+                        tween(durationMillis = currentMotion.longMillis, easing = currentMotion.emphasizedEasing),
+                )
+                pagerState.animateScrollToPage(
+                    page = initialPage,
+                    animationSpec =
+                        tween(durationMillis = currentMotion.mediumMillis, easing = currentMotion.emphasizedEasing),
+                )
+            }
+        val disableWatcher =
+            launch {
+                snapshotFlow { enabled }.first { !it }
+                if (peek.isActive) {
+                    peek.cancelAndJoin()
+                    pagerState.scrollToPage(initialPage)
+                }
+            }
+        peek.join()
+        if (enabled) disableWatcher.cancel()
+    }
+}
+
+/**
+ * A [NestedScrollConnection] that consumes all backward user scroll and fling so
+ * the pager cannot go to a previous page.
+ *
+ * Offsets and velocities are in screen coordinates: dragging towards the start
+ * edge goes forward. Backward is therefore positive x in LTR and negative x in RTL.
+ */
+private class ForwardOnlyNestedScrollConnection(
+    private val layoutDirection: LayoutDirection,
+) : NestedScrollConnection {
+    private fun isBackward(x: Float): Boolean = if (layoutDirection == LayoutDirection.Rtl) x < 0f else x > 0f
+
     override fun onPreScroll(
         available: Offset,
         source: NestedScrollSource,
@@ -303,7 +344,7 @@ private class ForwardOnlyNestedScrollConnection : NestedScrollConnection {
         // Only block user-initiated backward scroll (drag); allow the pager's
         // internal settle/snap animations through so titles animate smoothly
         // back to their resting position when a swipe doesn't cross threshold.
-        return if (available.x > 0f && source == NestedScrollSource.UserInput) {
+        return if (isBackward(available.x) && source == NestedScrollSource.UserInput) {
             Offset(available.x, 0f)
         } else {
             Offset.Zero
@@ -312,7 +353,7 @@ private class ForwardOnlyNestedScrollConnection : NestedScrollConnection {
 
     override suspend fun onPreFling(available: Velocity): Velocity {
         // Consume backward fling velocity so the pager can't fling to prev page
-        return if (available.x > 0f) {
+        return if (isBackward(available.x)) {
             Velocity(available.x, 0f)
         } else {
             Velocity.Zero
