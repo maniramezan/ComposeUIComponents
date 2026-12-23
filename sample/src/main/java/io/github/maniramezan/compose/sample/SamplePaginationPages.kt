@@ -39,6 +39,7 @@ import io.github.maniramezan.compose.components.SecondaryButton
 import io.github.maniramezan.compose.components.SegmentDensity
 import io.github.maniramezan.compose.components.SegmentFitMode
 import io.github.maniramezan.compose.components.SegmentSelectionIndicator
+import io.github.maniramezan.compose.components.SegmentWidthMode
 import io.github.maniramezan.compose.components.SegmentedContent
 import io.github.maniramezan.compose.components.SegmentedItem
 import io.github.maniramezan.compose.components.TabBar
@@ -262,6 +263,10 @@ internal fun SegmentedContentPage() {
     var densityIndex by remember { mutableIntStateOf(0) }
     val density = if (densityIndex == 0) SegmentDensity.Regular else SegmentDensity.Compact
 
+    val widthModeOptions = listOf("Fill", "Fit")
+    var widthModeIndex by remember { mutableIntStateOf(0) }
+    val widthMode = if (widthModeIndex == 0) SegmentWidthMode.Fill else SegmentWidthMode.Fit
+
     val minSegments = 2
     val maxSegments = allDemoSegmentedItems.size
     var segmentCountSlider by remember { mutableFloatStateOf(3f) }
@@ -284,6 +289,7 @@ internal fun SegmentedContentPage() {
                 indicator = indicator,
                 fitMode = fitMode,
                 density = density,
+                widthMode = widthMode,
                 segmentTitle = { _, item, isSelected ->
                     if (useIconTitle) {
                         IconSegmentTitle(item.title, isSelected, indicator)
@@ -317,6 +323,12 @@ internal fun SegmentedContentPage() {
                 options = densityOptions,
                 selectedIndex = densityIndex,
                 onOptionSelected = { densityIndex = it },
+            )
+            ControlSegmented(
+                label = "Width mode",
+                options = widthModeOptions,
+                selectedIndex = widthModeIndex,
+                onOptionSelected = { widthModeIndex = it },
             )
             ControlSwitch(
                 label = "Custom title slot (icon + label)",
