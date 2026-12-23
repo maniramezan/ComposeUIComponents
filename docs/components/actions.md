@@ -31,6 +31,18 @@ AppTheme {
 
 Icon-based actions require a non-null `contentDescription` unless the icon is purely decorative.
 
+## Choosing a single option
+
+Use `SingleChoiceSegmentedButtonRow` for a short set of mutually exclusive options.
+It uses Material 3 connected buttons and marks the selection with a check.
+Use `SegmentedControl` for separate buttons with equal widths (`Fill`) or
+content-based widths (`Fit`). Its options expose radio button semantics.
+Compact density reduces label padding and keeps the same 48dp minimum target.
+
+Both controls take a caller-owned `selectedIndex`. Keep it in range when options
+change. For tabs that switch a content panel and can scroll horizontally, use
+[SegmentedContent](navigation.md#segmentedcontent).
+
 ## PillChip
 
 `PillChip` is a capsule-shaped tappable chip that toggles between a selected and

@@ -463,7 +463,11 @@ private fun BadgeAwareIcon(
     }
 }
 
-/** A primary tab row for switching between [tabs] at the same navigation level. */
+/**
+ * A primary tab row for switching between [tabs] at the same navigation level.
+ * Empty lists render nothing. An out-of-range [selectedIndex] displays the nearest
+ * available tab as selected without invoking [onItemSelected].
+ */
 @Composable
 public fun TabRow(
     tabs: List<String>,
@@ -471,13 +475,15 @@ public fun TabRow(
     onItemSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (tabs.isEmpty()) return
+    val safeIndex = selectedIndex.coerceIn(tabs.indices)
     PrimaryTabRow(
-        selectedTabIndex = selectedIndex,
+        selectedTabIndex = safeIndex,
         modifier = modifier,
     ) {
         tabs.forEachIndexed { index, tab ->
             Tab(
-                selected = index == selectedIndex,
+                selected = index == safeIndex,
                 onClick = { onItemSelected(index) },
                 modifier = Modifier.minimumTouchTargetHeight(minimumTouchTargetSize()),
                 text = { Text(text = tab) },

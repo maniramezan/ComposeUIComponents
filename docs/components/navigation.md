@@ -17,6 +17,13 @@ Navigation components provide themed Material 3 wrappers for common app structur
 
 ![Navigation components](https://maniramezan.github.io/ComposeUIComponents/images/screenshots/navigation-components.png)
 
+## TabRow
+
+Use `TabRow` for a fixed set of peer tabs when the caller renders the panel.
+An empty list hides the row. If the list shrinks, the indicator and accessibility
+selection use the nearest valid index. This does not trigger `onItemSelected`.
+Clamp the index in the caller too before indexing the corresponding panels.
+
 ## TabBar
 
 A bottom navigation bar for switching between top-level destinations. Selection is driven by
