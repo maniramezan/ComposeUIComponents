@@ -131,7 +131,11 @@ AppTheme {
 
 Custom title slots are supported via the `pageTitle` parameter. For external page control, pass a caller-owned `PagerState`.
 
-On first composition `PaginatedContent` plays a brief peek-and-return animation to signal that the content is horizontally scrollable. Suppress it with `showScrollHint = false` when scrollability is already obvious:
+When supplying a `PagerState`, use `rememberPagerState(pageCount = { pages.size })`
+so the pager tracks list changes. A custom `pageTitle` can emit no content to
+hide the title. Group multiple elements in a row or column to arrange them.
+
+If the initial page is still idle and has a next page after a short delay, `PaginatedContent` plays a brief peek-and-return animation to signal that the content is horizontally scrollable. Suppress it with `showScrollHint = false` when scrollability is already obvious:
 
 ```kotlin
 PaginatedContent(
