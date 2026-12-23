@@ -1,7 +1,6 @@
 package io.github.maniramezan.compose.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -161,6 +160,7 @@ public fun PaginatedContent(
 /**
  * A horizontally-paged container whose title row scrolls in sync with the
  * content pager. This overload gives the caller full control over [PagerState].
+ * Keep its page count synchronized with [pages].
  *
  * @param onPageChanged Called when the settled page changes. Use this to react
  *   to page transitions (analytics, loading data, etc.).
@@ -197,18 +197,20 @@ public fun PaginatedContent(
     }
 
     // Peek-and-return animation hinting the content is scrollable
-    if (showScrollHint && pages.size > 1) {
-        LaunchedEffect(pagerState) {
+    val motion = AppTheme.motion
+    if (showScrollHint && pages.size > 1 && motion.longMillis > 0) {
+        LaunchedEffect(pagerState, motion) {
+            val initialPage = pagerState.currentPage
             delay(600L)
-            if (pagerState.currentPage < pages.lastIndex) {
+            if (pagerState.currentPage == initialPage && !pagerState.isScrollInProgress && pagerState.canScrollForward) {
                 pagerState.animateScrollToPage(
-                    page = pagerState.currentPage,
+                    page = initialPage,
                     pageOffsetFraction = 0.25f,
-                    animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = motion.longMillis, easing = motion.emphasizedEasing),
                 )
                 pagerState.animateScrollToPage(
-                    page = pagerState.currentPage,
-                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+                    page = initialPage,
+                    animationSpec = tween(durationMillis = motion.mediumMillis, easing = motion.emphasizedEasing),
                 )
             }
         }
@@ -241,7 +243,7 @@ public fun PaginatedContent(
             state = pagerState,
             modifier = pagerModifier,
         ) { pageIndex ->
-            pageContent(pageIndex, pages[pageIndex])
+            pages.getOrNull(pageIndex)?.let { page -> pageContent(pageIndex, page) }
         }
 
         // Footer — pass pagerState directly so state reads are scoped to each
@@ -356,7 +358,7 @@ private fun ScrollingTitleRow(
                 .clipToBounds()
                 .padding(horizontal = AppTheme.spacing.x2, vertical = AppTheme.spacing.x1),
     ) { constraints ->
-        val currentPage = pagerState.currentPage
+        val currentPage = pagerState.currentPage.coerceIn(pages.indices)
         val fraction = pagerState.currentPageOffsetFraction
         val containerWidth = constraints.maxWidth
 
@@ -387,7 +389,7 @@ private fun ScrollingTitleRow(
 
                 subcompose("title_$index") {
                     val progress by progressState
-                    pageTitle(index, pages[index], progress)
+                    Box { pageTitle(index, pages[index], progress) }
                 }.first().measure(constraints.copy(minWidth = 0))
             }
 
@@ -468,7 +470,7 @@ private fun PageDotIndicator(
 ) {
     PageIndicator(
         pageCount = pageCount,
-        currentPage = pagerState.currentPage,
+        currentPage = pagerState.currentPage.coerceIn(0, pageCount - 1),
         modifier = modifier,
         pagePositionDescription = pagePositionDescription,
     )
@@ -485,7 +487,7 @@ private fun PageProgressFooter(
     // scoped to PageProgressFooter alone, not to PaginatedContent. The
     // frequently-changing offset fraction is read lazily inside the progress
     // lambda instead, so it drives draw-phase updates rather than recomposition.
-    val currentPage = pagerState.currentPage
+    val currentPage = pagerState.currentPage.coerceIn(0, pageCount - 1)
     // The bar is a visual position cue; expose the settled page as a spoken
     // node (and announce changes) when the caller supplies a formatter.
     val positionDescription = pagePositionDescription?.invoke(currentPage, pageCount)

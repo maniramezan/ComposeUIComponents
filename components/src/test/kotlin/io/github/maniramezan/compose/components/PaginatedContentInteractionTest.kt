@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -26,6 +28,46 @@ import org.robolectric.annotation.Config
 public class PaginatedContentInteractionTest {
     @get:Rule
     public val composeRule = createComposeRule()
+
+    @Test
+    public fun shrinkingPagesKeepsTitlesAndProgressDescriptionsInBounds() {
+        var count by mutableIntStateOf(4)
+        composeRule.setContent {
+            AppTheme {
+                PaginatedContent(
+                    pages = List(count) { PaginationPage("Page $it") },
+                    initialPage = 3,
+                    modifier = Modifier.height(240.dp),
+                    showScrollHint = false,
+                    footerStyle = PageFooterStyle.Progress,
+                    pagePositionDescription = { index, total ->
+                        check(index in 0 until total)
+                        "${index + 1} of $total"
+                    },
+                ) { index, _ -> Text("Body $index") }
+            }
+        }
+
+        composeRule.onNodeWithText("Body 3").assertIsDisplayed()
+        composeRule.runOnIdle { count = 2 }
+        composeRule.onNodeWithText("Body 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Page 1").assertIsDisplayed()
+    }
+
+    @Test
+    public fun emptyTitleSlotLeavesThePageVisible() {
+        composeRule.setContent {
+            AppTheme {
+                PaginatedContent(
+                    pages = listOf(PaginationPage("First")),
+                    modifier = Modifier.height(240.dp),
+                    pageTitle = { _, _, _ -> },
+                ) { _, page -> Text(page.title) }
+            }
+        }
+
+        composeRule.onNodeWithText("First").assertIsDisplayed()
+    }
 
     @Test
     public fun callbackReplacementDoesNotRepeatTheCurrentPageAndUsesTheLatestCallback() {
