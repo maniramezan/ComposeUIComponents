@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,10 +104,10 @@ public fun Section(
     }
 }
 
-/** A themed modal bottom sheet that is always fully expanded (never partially). */
+/** Shared modal behavior for sheets that open fully and dismiss without an intermediate stop. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-public fun BottomSheet(
+internal fun FullyExpandedModalSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -114,8 +115,23 @@ public fun BottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        content = content,
+    )
+}
+
+/** A themed modal bottom sheet that is always fully expanded (never partially). */
+@Composable
+public fun BottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    FullyExpandedModalSheet(onDismissRequest = onDismissRequest, modifier = modifier) {
         Column(
             modifier = Modifier.padding(AppTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.sm),
